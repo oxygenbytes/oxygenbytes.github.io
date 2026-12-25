@@ -2,7 +2,7 @@
 
 [博客](https://oxygenbytes.github.io/) · [公开知识库](https://github.com/oxygenbytes/notes)
 
-本站用 Astro 构建。文章、题解和摘记由 notes 管理。这里保存布局、关于页、首页选读、路由和发布流程。旧 Hugo 源码见 [MyBlog](https://github.com/oxygenbytes/MyBlog)。
+本站用 Astro 构建。文章、题解和摘记由 notes 管理。这里保存布局、关于页、首页选读、路由和发布流程。历史页面的兼容地址记录在 scripts/legacy.json。
 
 ## 本地预览
 
