@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro'
+import {published,href,date} from '../lib/notes'
+const notes=await published()
+const texts=notes.map(x=>(x.data.title+' '+x.data.topic+' '+x.data.tags.join(' ')+' '+x.body).toLowerCase())
+---
+<Base title="搜索" active="search">
+<section class="directory"><h1>搜索</h1>
+<input id="query" autofocus type="search" aria-label="搜索" aria-keyshortcuts="Escape" placeholder="搜索文章、题号或关键词　·　Esc 退出"/>
+<p class="meta" role="status"></p>
+{notes.map(p=><a class="row" href={href(p)}>{p.data.title}<small>{date(p)}</small></a>)}
+</section>
+<script define:vars={{texts}}>
+const input=document.querySelector('#query'),rows=[...document.querySelectorAll('.row')]
+function update(){
+ const words=input.value.toLowerCase().trim().split(/\s+/)
+ let count=0
+ rows.forEach((row,i)=>{row.hidden=!words.every(w=>texts[i].includes(w));if(!row.hidden)count++})
+ document.querySelector('[role=status]').textContent=count?'共 '+count+' 项':'没有找到相关内容，试试更短的关键词。'
+}
+input.oninput=update;update()
+</script></Base>

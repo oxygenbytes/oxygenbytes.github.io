@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro'
+import Outline from '../components/Outline.astro'
+import {Content,frontmatter,getHeadings} from '../about.md'
+---
+<Base title={frontmatter.title} active="about">
+  <Outline items={getHeadings().filter(h=>h.depth<=3)}>
+    <article>
+      <h1>{frontmatter.title}</h1>
+      <div class="prose"><Content/></div>
+      <div class="jump"><a href="https://github.com/oxygenbytes">GitHub ↗</a></div>
+    </article>
+  </Outline>
+</Base>

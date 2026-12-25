@@ -1,0 +1,30 @@
+---
+import Outline from '../components/Outline.astro'
+import Base from '../layouts/Base.astro'
+import {published,href,date,section,groups,type Note} from '../lib/notes'
+export function getStaticPaths(){return Object.keys(groups).map(collection=>({params:{collection}}))}
+const key=Astro.params.collection!
+const notes=(await published()).filter(p=>section(p)!=='about')
+const taxonomy=['categories','tags'].includes(key)
+const solutions=['swordoffer','leetcode'].includes(key)
+const list=notes.filter(p=>key==='archives'||(section(p)===key&&!p.data.editionOf))
+const titles:Record<string,Note[]>={}
+for(const p of list){
+ const label=key==='archives'?date(p).slice(0,4):p.data.topic
+ ;(titles[label]??=[]).push(p)
+}
+const keys=Object.keys(titles)
+if(key==='archives')keys.sort().reverse()
+if(solutions)keys.sort((a,b)=>a.localeCompare(b,'zh'))
+const items=solutions?keys.map((text,i)=>({text,slug:'group-'+i,count:titles[text].length})):[]
+const tags=[...new Set(notes.flatMap(x=>x.data.tags.map(t=>t.toLowerCase())))].sort()
+---
+<Base title={groups[key]} active={solutions?'leetcode':key}>
+<Outline items={items}><section class="directory"><h1>{groups[key]} <small>{key==='leetcode'?(list.length-1)+' 道题 · 1 篇笔记':!taxonomy&&list.length}</small></h1>
+{solutions&&<div class="tabs"><a href="/leetcode/" class:list={{on:key==='leetcode'}}>LeetCode</a><a href="/swordoffer/" class:list={{on:key==='swordoffer'}}>剑指 Offer</a></div>}
+{!solutions&&<div class="jump">
+{taxonomy?(key==='categories'?['中文']:tags).map(t=><a href={'/'+key+'/'+t+'/'}>{t}</a>):keys.map((name,i)=><a href={'#group-'+i}>{name} <small>{titles[name].length}</small></a>)}
+</div>}
+{keys.map((name,i)=><section id={'group-'+i}><h2>{name}</h2>
+{(solutions?titles[name].sort((a,b)=>a.data.title.localeCompare(b.data.title,'zh',{numeric:true})):titles[name]).map(p=>solutions?<div class="row solution"><a href={href(p)}>{p.data.title}</a><a class="topic" href={'/tags/'+p.data.topic+'/'}>{p.data.topic}</a></div>:<a class="row" href={href(p)}>{p.data.title}<small>{date(p)}</small></a>)}</section>)}
+</section></Outline></Base>

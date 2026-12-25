@@ -1,0 +1,26 @@
+---
+import Formula from '../layouts/Formula.astro'
+import Outline from '../components/Outline.astro'
+import Base from '../layouts/Base.astro'
+import {render} from 'astro:content'
+import {published,route,href,date,section,groups,type Note} from '../lib/notes'
+export async function getStaticPaths(){
+ return (await published()).map(note=>({params:{slug:route(note)},props:{note}}))
+}
+const {note}=Astro.props as {note:Note}
+const {Content,headings}=await render(note)
+const {title,summary,topic}=note.data
+const sec=section(note)
+const solution=sec==='leetcode'||sec==='swordoffer'
+const items=headings.filter(h=>h.depth<=3)
+const related=(await published()).filter(x=>x.data.topic===topic&&x.id!==note.id&&!x.data.editionOf).slice(0,3)
+---
+<Base title={title} active={sec==='swordoffer'?'leetcode':sec} description={summary||title}>
+<Outline items={items}>
+<article>
+<div class="meta"><a href={'/'+sec+'/'}>{groups[sec]}</a>　/　{solution?<a class="topic" href={'/tags/'+topic+'/'}>{topic}</a>:topic}　·　{date(note)}</div>
+<h1>{title}</h1>
+<div class="prose"><Formula><Content/></Formula></div>
+{related.length>0&&<section><h2>延伸阅读</h2>{related.map(x=><a class="row" href={href(x)}>{x.data.title}<small>{date(x)}</small></a>)}</section>}
+</article></Outline>
+</Base>

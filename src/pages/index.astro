@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro'
+import {published,route,href,date} from '../lib/notes'
+const notes=await published()
+const picks=['engineering/read-source','engineering/short-links','go/string-index','algorithms/dp-states','cplus/objectmodel','math/linearalgebra'].map(key=>notes.find(x=>route(x)==='posts/'+key)!)
+---
+<Base>
+<div class="notebook">
+  <div class="landscape">
+    <div>
+      <h1 lang="en">Stay Hungry, Stay Foolish.<br/>See Different, Think Different.</h1>
+    </div>
+    <img src="/terrain.svg" width="680" height="371" alt=""/>
+  </div>
+  <div class="heading"><h2>文章选读</h2><a href="/posts/">全部文章 →</a></div>
+  {picks.map(p=><a class="feature" href={href(p)}>
+    <div>
+      <div class="meta"><strong>{p.data.topic}</strong>　/　<time datetime={date(p)}>{date(p).replaceAll('-','.')}</time></div>
+      <h3>{p.data.title}</h3>
+    </div>
+    <span aria-hidden="true">↗</span>
+  </a>)}
+</div>
+</Base>

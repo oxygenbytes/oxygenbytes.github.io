@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro'
+
+import {readFileSync} from 'node:fs'
+import {z} from 'astro/zod'
+const entry=z.object({
+  date:z.iso.date(), source:z.string().optional(), id:z.string().optional(),
+  path:z.string().optional(), lines:z.array(z.string()).min(1)
+})
+const entries=z.array(entry).parse(JSON.parse(readFileSync('../notes/thoughts/entries.json','utf8'))).sort((a,b) => b.date.localeCompare(a.date))
+const dates = [...new Set(entries.map(entry => entry.date))]
+---
+<Base title="摘记" active="notes" description="从笔记中摘下来的几句话。">
+  <div class="directory excerpts">
+    <h1>摘记</h1>
+    <small>按笔记更新时间排列</small>
+    {dates.map(date => (
+      <section>
+        <time datetime={date}>{date.replaceAll('-', '.')}</time>
+        <div>
+          {entries.filter(entry => entry.date === date).map(entry => (
+            <div class="entry" id={entry.id}>
+              {entry.id && <h2>{entry.source}</h2>}
+              {entry.lines.map(line => <p>{line}</p>)}
+              {entry.path && <a href={'/posts/'+entry.path+'/'}>{entry.source} ↗</a>}
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .excerpts{max-width:760px}
+  .excerpts h1{margin-bottom:6px}
+  small,time,.entry a{color:var(--muted);font-size:14px}
+  section{display:grid;grid-template-columns:135px 1fr;border-top:1px solid var(--line);margin-top:32px;padding-top:32px}
+  time{font-variant-numeric:tabular-nums;line-height:2.3}
+  .entry{scroll-margin-top:100px}
+  .entry h2{font:inherit;color:var(--muted);font-size:14px;margin:0 0 10px}
+  .entry+.entry{margin-top:32px}
+  .entry p{font:19px/1.8 var(--serif);margin:0 0 8px}
+  .entry a:hover{color:var(--accent)}
+  @media(max-width:600px){
+    section{grid-template-columns:1fr;gap:12px;padding-top:18px;margin-top:22px}
+    .entry p{font-size:17px}
+  }
+</style>

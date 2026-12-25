@@ -1,0 +1,6 @@
+---
+import katex from 'katex'
+const html=await Astro.slots.render('default')
+const formatted=html.replace(/<code>([$]{1,2})([^$]+?)\1<\/code>/g,(_,delimiter,formula)=>katex.renderToString(formula.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'),{displayMode:delimiter.length===2,output:'mathml'}))
+---
+<Fragment set:html={formatted}/>

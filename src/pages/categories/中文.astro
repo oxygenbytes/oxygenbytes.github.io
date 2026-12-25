@@ -1,0 +1,6 @@
+---
+import Base from '../../layouts/Base.astro'
+import {published,section,href,date} from '../../lib/notes'
+const list=(await published()).filter(p=>section(p)==='posts')
+---
+<Base title="中文文章" active="posts"><section class="directory"><h1>中文文章</h1>{list.map(p=><a class="row" href={href(p)}>{p.data.title}<small>{date(p)}</small></a>)}</section></Base>

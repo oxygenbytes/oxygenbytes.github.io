@@ -1,0 +1,92 @@
+name: Publish Astro
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+    inputs:
+      notes_commit:
+        description: Optional full commit SHA from oxygenbytes/notes
+        required: false
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      publish: ${{ steps.revision.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: oxygenbytes/notes
+          ref: ${{ inputs.notes_commit || 'main' }}
+          path: notes
+          persist-credentials: false
+      - name: Compare deployed revisions
+        id: revision
+        shell: bash
+        env:
+          REQUESTED: ${{ inputs.notes_commit }}
+        run: |
+          set -euo pipefail
+          notes=$(git -C notes rev-parse HEAD)
+          if [[ -n "$REQUESTED" && "$REQUESTED" != "$notes" ]]; then
+            echo 'Expected an exact notes commit' >&2
+            exit 1
+          fi
+          version="$GITHUB_SHA $notes"
+          echo "$version" > version.txt
+          deployed=$(curl -fsS --max-time 15 "https://oxygenbytes.github.io/version.txt?run=$GITHUB_RUN_ID" || true)
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "$version" == "$deployed" ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Site and notes revisions: $version" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        if: steps.revision.outputs.publish == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build and verify
+        if: steps.revision.outputs.publish == 'true'
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci
+          npm run build
+          cp ../version.txt dist/version.txt
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.revision.outputs.publish == 'true'
+        with:
+          path: site/dist
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Deploy GitHub Pages
+        id: release
+        uses: actions/deploy-pages@v4

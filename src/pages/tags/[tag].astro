@@ -1,0 +1,10 @@
+---
+import Base from '../../layouts/Base.astro'
+import {published,href,date} from '../../lib/notes'
+export async function getStaticPaths(){
+ const notes=await published()
+ const tags=[...new Set(notes.flatMap(x=>x.data.tags.map(t=>t.toLowerCase())))]
+ return tags.map(tag=>({params:{tag},props:{entries:notes.filter(p=>p.data.tags.some(t=>t.toLowerCase()===tag))}}))
+}
+---
+<Base title={Astro.params.tag} active="tags"><section class="directory"><a href="/tags/">← 标签</a><h1>{Astro.params.tag}</h1>{Astro.props.entries.map(p=><a class="row" href={href(p)}>{p.data.title}<small>{date(p)}</small></a>)}</section></Base>

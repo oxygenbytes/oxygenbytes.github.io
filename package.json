@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.3",
+    "katex": "^0.19.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "yaml": "^2.9.1"
+  },
+  "name": "oxygenbytes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/finish.mjs && node scripts/verify.mjs",
+    "preview": "astro preview",
+    "prebuild": "node scripts/prepare.mjs",
+    "predev": "node scripts/prepare.mjs"
+  }
+}
