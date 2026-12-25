@@ -1,8 +1,16 @@
 ---
 import Base from '../layouts/Base.astro'
 import {published,route,href,date} from '../lib/notes'
-const notes=await published()
-const picks=['engineering/read-source','engineering/short-links','go/string-index','algorithms/dp-states','cplus/objectmodel','math/linearalgebra'].map(key=>notes.find(x=>route(x)==='posts/'+key)!)
+const posts=(await published()).filter(p=>route(p).startsWith('posts/')&&!p.data.editionOf)
+const featured=['engineering/read-source','cplus/objectmodel','math/linearalgebra']
+const fixed=featured.map(key=>{
+  const post=posts.find(p=>route(p)==='posts/'+key)
+  if(!post)throw new Error('找不到首页精选文章 '+key)
+  return post
+})
+const pool=posts.filter(p=>!fixed.includes(p)&&!fixed.some(f=>date(f)===date(p)))
+const fallback=pool.filter((p,i)=>pool.findIndex(x=>date(x)===date(p))===i).slice(0,3)
+const choices=pool.map(p=>({slug:route(p),title:p.data.title,topic:p.data.topic,date:date(p)}))
 ---
 <Base>
 <div class="notebook">
@@ -13,7 +21,7 @@ const picks=['engineering/read-source','engineering/short-links','go/string-inde
     <img src="/terrain.svg" width="680" height="371" alt=""/>
   </div>
   <div class="heading"><h2>文章选读</h2><a href="/posts/">全部文章 →</a></div>
-  {picks.map(p=><a class="feature" href={href(p)}>
+  {[...fixed,...fallback].map((p,i)=><a class="feature" data-random={i>=fixed.length?'':undefined} href={href(p)}>
     <div>
       <div class="meta"><strong>{p.data.topic}</strong>　/　<time datetime={date(p)}>{date(p).replaceAll('-','.')}</time></div>
       <h3>{p.data.title}</h3>
@@ -21,4 +29,21 @@ const picks=['engineering/read-source','engineering/short-links','go/string-inde
     <span aria-hidden="true">↗</span>
   </a>)}
 </div>
+<script is:inline data-choices={JSON.stringify(choices)}>
+  {
+    const script=document.currentScript
+    let choices=JSON.parse(script.dataset.choices)
+    for(const row of script.previousElementSibling.querySelectorAll('[data-random]')){
+      const pick=choices[Math.floor(Math.random()*choices.length)]
+      choices=choices.filter(p=>p.date!==pick.date)
+      const file=location.protocol==='file:'
+      row.setAttribute('href',(file?'./':'/')+pick.slug+(file?'/index.html':'/'))
+      row.querySelector('h3').textContent=pick.title
+      row.querySelector('strong').textContent=pick.topic
+      const time=row.querySelector('time')
+      time.dateTime=pick.date
+      time.textContent=pick.date.replaceAll('-','.')
+    }
+  }
+</script>
 </Base>
