@@ -1,0 +1,167 @@
+---
+import AlgorithmLab from './AlgorithmLab.astro'
+import Plot from './Plot.astro'
+import RangeTrack from './RangeTrack.astro'
+import type {Diagram} from '../../lib/diagram'
+interface Props {data:Diagram}
+const {title,example,kind,steps,simulation}=Astro.props.data
+const scale=kind==='bars'?Math.max(...steps.flatMap(s=>s.rows[0].map(c=>Number(c.value)+(c.water||0)))):1
+const pointers=steps.some(step=>step.rows.flat().some(c=>c.above||c.below))
+const arrows=steps.some(s=>s.arrow)
+const columns=Math.max(...steps.flatMap(s=>s.rows.map(row=>row.length)))
+---
+<div class:list={['walk',kind,{pointers,arrows}]} data-walk role="group" aria-label={title} tabindex="0">
+  <div class="bar heading-row"><strong>{title}</strong><span>{example}</span></div>
+  <div class="stage" aria-live="polite" aria-atomic="true">
+    {steps.map(({rows,caption,arrow,watch},index)=>
+      <div class="frame" data-frame inert={index!==0} aria-hidden={index!==0?'true':'false'}>
+        <div class="board">
+          {(kind==='bars'||kind==='graph')?<Plot kind={kind} step={steps[index]} scale={scale}/>:rows.map((row,r)=>{
+            const size=kind==='tree'?2**r:kind==='matrix'?columns:row.length
+            return <div class="cells" style={`--n:${size}`}>
+              {arrow && r===0 && <svg class="arrow" aria-hidden="true" viewBox={`0 0 ${size*100} 90`} preserveAspectRatio="none">
+                <path d={`M${arrow[0]*100+50} 88 C${arrow[0]*100+50} 2 ${arrow[1]*100+50} 2 ${arrow[1]*100+50} 83 m-10 -10 l10 11 10 -11`}/>
+              </svg>}
+              {row.map(({value,state,above,below},i)=><div class:list={['cell',{empty:state==='blank'}]}>
+                {kind==='tree' && r>0 && <svg class="edge" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><line x1={i%2?0:100} y1="0" x2="50" y2="30"/></svg>}
+                {pointers&&<span class="read">{above}</span>}
+                <div class:list={['box',state,{long:value.length>3}]}>{value}</div>
+                {kind==='array'&&<span class="idx">{i}</span>}
+                {pointers&&<span class="write">{below}</span>}
+              </div>)}
+            </div>
+          })}
+        </div>
+        <div class="detail">
+          {watch && <div class="watch">{watch}</div>}
+          <div class="desc">{caption}</div>
+        </div>
+      </div>)}
+  </div>
+  {simulation?.type==='track' && <RangeTrack config={simulation} values={steps[0].rows[0].map(c=>Number(c.value))}/>}
+  {simulation?.type==='algorithm' && <AlgorithmLab config={simulation} title={title}/>}
+  <div class="bar controls" hidden>
+    <button type="button" disabled>上一步</button>
+    <input class="seek" type="range" min="1" max={steps.length} value="1" aria-label="跳到指定步骤" style={`--pct:0%`}/>
+    <output>1 / {steps.length}</output>
+    <button type="button">下一步</button>
+  </div>
+</div>
+<script is:inline>
+  (() => {
+    const root=document.currentScript.previousElementSibling
+    const frames=root.querySelectorAll('[data-frame]')
+    const controls=root.querySelector('.controls')
+    const [prev,next]=controls.querySelectorAll('button')
+    const seek=root.querySelector('.seek')
+    let at=0
+    let count=frames.length
+    let draw=k=>{
+      frames[at].inert=true
+      frames[at].setAttribute('aria-hidden','true')
+      frames[k].inert=false
+      frames[k].setAttribute('aria-hidden','false')
+    }
+    function show(k){
+      draw(k)
+      at=k
+      seek.value=at+1
+      seek.style.setProperty('--pct',(count===1?100:at/(count-1)*100)+'%')
+      prev.disabled=at===0
+      next.disabled=count===1
+      next.textContent=count===1?'已结束':at===count-1?'再看一遍':'下一步'
+      controls.querySelector('output').value=(at+1)+' / '+count
+    }
+    // Keep the static walkthrough usable until a simulator supplies its first trace.
+    root.addEventListener('walk-trace',({detail})=>{
+      draw=detail.draw
+      count=detail.count
+      seek.max=count
+      seek.disabled=count===1
+      show(Math.min(count-1,detail.start))
+      root.querySelector('.heading-row').hidden=true
+      root.querySelector('.stage').hidden=true
+    })
+    seek.oninput=()=>show(seek.valueAsNumber-1)
+    prev.onclick=()=>show(Math.max(0,at-1))
+    next.onclick=()=>show((at+1)%count)
+    root.onkeydown=e=>{
+      if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return
+      if(e.key==='Home'){e.preventDefault();show(0)}
+      if(e.key==='End'){e.preventDefault();show(count-1)}
+      if(e.key==='ArrowRight'){e.preventDefault();next.click()}
+      if(e.key==='ArrowLeft'){e.preventDefault();prev.click()}
+    }
+    controls.hidden=false
+  })()
+</script>
+<style>
+.walk input.seek{border:0;padding:0;border-radius:0;box-shadow:none;appearance:none;min-width:32px;width:30%;max-width:180px;height:36px;margin:0 0 0 auto;cursor:pointer;background:linear-gradient(to right,var(--green) var(--pct),var(--line) var(--pct)) center / 100% 4px no-repeat}
+.seek::-webkit-slider-thumb{appearance:none;border-radius:50%;width:13px;height:13px;background:var(--green);box-shadow:0 0 0 3px var(--bg)}
+.seek::-moz-range-thumb{border-radius:50%;width:13px;height:13px;background:var(--green);border:none}
+.detail{align-self:start}
+.watch{color:var(--green);font:500 14px/1.6 ui-monospace,monospace;white-space:pre-wrap;margin:0 0 5px;overflow-wrap:anywhere}
+.matrix .box.axis{border-color:transparent;background:transparent;color:var(--muted);font-size:14px}
+.tree .cells .box{aspect-ratio:1}
+.board .cell .blank{visibility:hidden}
+.stage{display:grid;grid-template-rows:auto auto;grid-template-columns:minmax(0,1fr);margin:16px 0 0}
+.frame{grid-area:1/1;display:grid;grid-template-rows:subgrid;grid-row:1/3;min-width:0}
+.frame[aria-hidden=true]{visibility:hidden}
+.board{align-self:center;width:100%;max-width:580px;margin:12px auto 18px}
+.bar strong{flex-shrink:0}
+.bar>span{text-align:right;overflow-wrap:anywhere}
+.cells{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));max-width:calc(var(--n)*104px);margin:auto}
+.cells+.cells{margin-top:7px}
+.arrows .board{padding-top:46px}
+.arrow{position:absolute;top:-46px;width:100%;height:44px;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;fill:none}
+.cell{position:relative;min-width:0}
+.matrix .box{line-height:43px}
+.empty{visibility:hidden}
+.tree .cells{max-width:none}
+.tree .board{max-width:440px}
+.tree .cells+.cells{margin-top:30px}
+.tree .box{border-radius:50%;width:44px;line-height:42px;margin:auto;font-size:19px}
+.edge{position:absolute;left:0;top:-30px;height:30px;width:100%;stroke:var(--muted)}
+.edge line{vector-effect:non-scaling-stroke}
+.list .box{margin:0 14%}
+.list .cell:not(:last-child)::after{content:'→';position:absolute;right:0;top:50%;transform:translate(50%,-50%)}
+.box.long{font-size:14px}
+.box{overflow-wrap:anywhere}
+.walk:focus-visible{outline:2px solid var(--accent)}
+.walk{--green:#187867;--orange:var(--accent);margin:28px 0;padding:22px 26px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg),var(--fg) 2%);font:15px/1.6 system-ui,sans-serif}
+:global([data-theme=dark]) .walk{--green:#78cbb5}
+.walk [hidden]{display:none}
+.walk:has([data-simulator]) .controls{height:auto}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bar strong{font-size:17px}
+.bar span,output,.cell{font:14px/1.5 ui-monospace,monospace;color:var(--muted)}
+.cell{text-align:center}
+.cell span{display:block;height:26px;font-weight:600;white-space:nowrap}
+.read,.current{color:var(--orange)}
+.write,.kept,.target{color:var(--green)}
+.box{margin:0 5%;border-radius:9px;border:1px solid var(--line);background:var(--bg);font:500 24px/56px ui-monospace,monospace}
+.kept,.current{background:color-mix(in srgb,currentColor 10%,var(--bg));border-color:currentColor}
+.target{border:1.5px dashed currentColor}
+.unused{opacity:.4}
+.cell .idx{font-weight:400;font-size:12px;padding-top:3px}
+.desc{min-height:3.2em}
+.controls{border-top:1px solid var(--line);padding-top:16px}
+.controls button{background:var(--bg);color:var(--fg);cursor:pointer;font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+.controls button:last-child{background:var(--fg);color:var(--bg)}
+.controls button:disabled{opacity:.45;cursor:default}
+.controls button:hover:enabled{border-color:var(--accent)}
+output{margin-right:auto}
+@media(max-width:580px){
+.walk{padding:16px 10px;font-size:14px}
+.cell{font-size:11px}
+.box{font-size:clamp(14px,4.7vw,19px);line-height:43px}
+.controls{gap:6px}
+.controls button{flex-shrink:0}
+.walk input.seek{flex:1;width:1px}
+output{margin:auto;font-size:12px;white-space:nowrap}
+.watch{font-size:13px}
+.matrix .box{line-height:35px}
+.desc{min-height:4.8em}
+.controls button{padding:6px 10px}
+}
+</style>

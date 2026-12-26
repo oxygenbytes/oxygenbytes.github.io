@@ -1,0 +1,57 @@
+---
+import type {Diagram} from '../../lib/diagram'
+interface Props {step:Diagram['steps'][number]; kind:Diagram['kind']; scale:number}
+const {step:{rows,region,edges},kind,scale}=Astro.props
+const bars=rows[0]
+const width=360
+const dx=312/bars.length,dy=124/Math.max(1,scale)
+const vertices=rows.flatMap((row,r)=>row.map((node,i)=>({
+  ...node,x:width*(i+1)/(row.length+1),y:30+92*r
+})))
+---
+{kind==='bars' ? (
+  <svg viewBox="0 0 360 196" role="img" aria-label={'各列高度 '+bars.map(c=>c.value).join('、')}>
+    {Array.from({length:scale+1},(_,i)=>
+      <line x1="20" x2="340" y1={154-i*dy} y2={154-i*dy} stroke="var(--line)" stroke-dasharray={i?'3 4':undefined}/>
+    )}
+    {bars.map(({value,state,below},i)=>{
+      const x=24+dx*i,h=Number(value)*dy
+      return <g class={state}>
+        <rect x={x+2} width={dx-4} y={154-h} height={h} rx="3" fill="currentColor" opacity=".14"/>
+        <rect x={x+2} width={dx-4} y={154-h} height={h} rx="3" fill="none" stroke="currentColor"/>
+        <text x={x+dx/2} y={146-h}>{value}</text>
+        <text x={x+dx/2} y="177" class="note">{below || i}</text>
+      </g>
+    })}
+    {bars.map(({water},i)=>water && water>0 ?
+      <rect x={26+i*dx} width={dx-4} y={154-(Number(bars[i].value)+water)*dy} height={water*dy} fill="#499ed1" fill-opacity=".35" stroke="#499ed1" rx="2"/> : null)}
+    {region && <rect x={24+region[0]*dx} width={(region[1]-region[0])*dx} height={region[2]*dy} y={154-region[2]*dy} fill="var(--green)" fill-opacity=".12" stroke="var(--green)" stroke-width="2" stroke-dasharray="5 3"/>}
+  </svg>
+) : (
+  <svg viewBox={`0 0 360 ${rows.length*92-10}`} role="img" aria-label={edges?.map(([a,b])=>vertices[a].value+' 指向 '+vertices[b].value).join('，')||'没有剩余的边'}>
+    {edges?.map(([a,b])=>{
+      const u=vertices[a],v=vertices[b]
+      const angle=Math.atan2(v.y-u.y,v.x-u.x)*180/Math.PI
+      const length=Math.hypot(v.y-u.y,v.x-u.x)-24
+      return <g transform={`translate(${u.x} ${u.y}) rotate(${angle})`} stroke="var(--muted)" stroke-width="1.5" fill="none">
+        <line x1="24" y1="0" x2={length} y2="0"/>
+        <path d={`M${length-7} -4 l7 4 -7 4`}/>
+      </g>
+    })}
+    {vertices.map(({x,y,value,state,below})=>
+      <g class={state}>
+        <circle cx={x} cy={y} r="21" fill="currentColor" fill-opacity=".1" stroke="currentColor"/>
+        <text x={x} y={y+5}>{value}</text>
+        <text x={x+(x<180?-20:x>180?20:0)} y={y+39} class="note">{below}</text>
+      </g>
+    )}
+  </svg>
+)}
+<style>
+svg{display:block;width:100%;max-width:430px;margin:auto;color:var(--muted);font:500 16px ui-monospace,monospace}
+text{fill:currentColor;text-anchor:middle}
+.note{font-size:13px}
+.kept{color:var(--green)}
+.current{color:var(--accent)}
+.unused{opacity:.5}
+</style>

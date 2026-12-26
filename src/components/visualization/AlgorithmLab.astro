@@ -1,0 +1,47 @@
+---
+import type {Diagram} from '../../lib/diagram'
+import {encode, inputHint} from '../../lib/simulations'
+import './lab.css'
+interface Props {
+  config: Extract<Diagram['simulation'],{type:'algorithm'}>
+  title: string
+}
+const {config, title}=Astro.props
+const [example,alternate]=config.variants
+const hint = inputHint(config)
+---
+<div class="algo-lab" hidden data-simulator="algorithm" data-config={JSON.stringify(config)}>
+  <div class="lab-head">
+    <strong>{title}</strong>
+    <div class="lab-options" role="group" aria-label="示例与对照">
+      <button type="button" data-case="0" aria-pressed="true">原例</button>
+      <button type="button" data-case="1" aria-pressed="false">对照</button>
+    </div>
+  </div>
+  <div class="lab-prompt">{config.question}</div>
+  <form class="lab-editor">
+    {config.fields.map((key,i)=>{
+      const value=encode(example[i])
+      const size=Math.max(value.length,encode(alternate[i]).length)
+      return <label style={'--weight:'+Math.max(6,Math.min(36,size))}>
+        <span>{key}</span>
+        <input type="text" name={key} value={value} aria-label={key} maxlength="640" autocomplete="off" autocorrect="off" spellcheck="false" />
+      </label>
+    })}
+    <button type="submit">运行</button>
+  </form>
+  {hint&&<div class="lab-hint">{hint}</div>}
+  <div class="lab-error" role="alert" hidden></div>
+  <div class="lab-delta" hidden></div>
+  <div class="lab-scene"></div>
+  <div class="lab-guide" hidden>点格子里的值可以修改，按回车生效</div>
+  <div class="lab-watch" aria-live="polite" aria-atomic="true">
+    <div class="lab-vars"></div>
+    <div class="lab-note"></div>
+    <div class="lab-result"></div>
+  </div>
+</div>
+<script>
+ import {mount} from './lab-player.mjs'
+ document.querySelectorAll<HTMLElement>('[data-simulator="algorithm"]').forEach(mount)
+</script>

@@ -19,6 +19,18 @@ const {items}=Astro.props
 {
   const panel=document.querySelector('.outline')
   if(panel){
+    // A deep link can point to a folded language or an earlier implementation.
+    function revealVersion(){
+      let id
+      try { id=decodeURIComponent(location.hash.slice(1)) } catch { return }
+      const version=document.getElementById(id)
+      if(version?.matches('.implementation > details') && !version.open){
+        version.open=true
+        version.scrollIntoView({block:'start'})
+      }
+    }
+    revealVersion()
+    addEventListener('hashchange',revealVersion)
     const mobile=matchMedia('(max-width: 960px)')
     const sync=()=>{panel.open=!mobile.matches}
     sync()

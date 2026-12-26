@@ -1,6 +1,8 @@
 ---
-import katex from 'katex'
-const html=await Astro.slots.render('default')
-const formatted=html.replace(/<code>([$]{1,2})([^$]+?)\1<\/code>/g,(_,delimiter,formula)=>katex.renderToString(formula.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'),{displayMode:delimiter.length===2,output:'mathml'}))
+const html = await Astro.slots.render('default')
+const diagram = await Astro.slots.render('diagram')
+const parts = html.split('<!--solution-player-->')
+if (diagram.trim() && parts.length !== 2) throw Error('图解插入位置缺失或重复')
+const rendered = diagram.trim() ? parts.join(diagram) : html
 ---
-<Fragment set:html={formatted}/>
+<Fragment set:html={rendered}/>

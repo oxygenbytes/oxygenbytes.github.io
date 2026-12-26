@@ -1,9 +1,12 @@
 {
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.5.1",
     "@astrojs/mdx": "^8.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.3",
+    "github-slugger": "^2.0.0",
     "katex": "^0.19.1",
+    "satteri": "^0.11.7",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "yaml": "^2.9.1"
@@ -12,10 +15,14 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "astro sync && tsc --noEmit && node --test tests/*.test.mjs ../notes/tests/*.test.mjs",
     "dev": "astro dev",
     "build": "astro build && node scripts/finish.mjs && node scripts/verify.mjs",
     "preview": "astro preview",
     "prebuild": "node scripts/prepare.mjs",
     "predev": "node scripts/prepare.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5"
   }
 }

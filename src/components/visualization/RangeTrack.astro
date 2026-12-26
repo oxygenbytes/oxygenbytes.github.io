@@ -1,0 +1,131 @@
+---
+import type {Diagram} from '../../lib/diagram'
+interface Props {config: Extract<Diagram['simulation'], {type:'track'}>; values: number[]}
+const {config, values} = Astro.props
+---
+<div class="range-track" data-simulator="track" data-config={JSON.stringify({...config, values})} hidden>
+  <div class="toolbar">
+    <div class="samples" role="group" aria-label="切换数组">
+      {[config.preset, ...config.examples.map((_,i)=>'示例 '+(i+1))].map((label, i)=>
+        <button type="button" data-sample={i}>{label}</button>)}
+    </div>
+    <button type="button" class="edit" aria-expanded="false">编辑数组</button>
+  </div>
+  <form hidden>
+    <input type="text" aria-label={'自定义 ' + config.field} autocomplete="off" spellcheck="false" />
+    <button type="submit">应用</button>
+    <div class="hint" role="status">输入 1～{config.capacity} 个整数，用逗号分隔，每个数在 {config.min}～{config.max} 之间。</div>
+  </form>
+
+  <div class="viewport">
+    <div class="array">
+      <div class="arc prior" aria-hidden="true" hidden>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 39 C0 -8 100 -8 100 36"/></svg>
+      </div>
+      <div class="arc current-arc" aria-hidden="true">
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 39 C0 -8 100 -8 100 36"/></svg>
+      </div>
+      <span class="landing" aria-hidden="true"></span>
+      <div class="numbers">
+        {Array.from({length:config.capacity},(_,i)=>
+          <div class="place" hidden>
+            <input type="number" inputmode="numeric" min={config.min} max={config.max} step="1" required aria-label={config.field+'['+i+']'}/>
+            <span class="index">{i}</span>
+          </div>)}
+      </div>
+      <div class="rail" aria-hidden="true">
+        <div class="covered"></div>
+        <div class="frontier"></div>
+      </div>
+    </div>
+  </div>
+  <div class="experiment">
+    <span class="guide">点数字可以修改</span>
+    <button type="button" class="change"></button>
+  </div>
+  <div class="comparison" role="status" hidden></div>
+  <div class="trace" aria-live="polite" aria-atomic="true">
+    {config.lines.map(label=><div class="line"><span>{label}</span><span></span><b></b></div>)}
+    <div class="reason"></div>
+  </div>
+</div>
+<script>
+  import {mountTrack} from './track-player'
+  document.querySelectorAll<HTMLElement>('[data-simulator="track"]').forEach(mountTrack)
+</script>
+<style>
+.range-track{--mono:ui-monospace,SFMono-Regular,Menlo,monospace;container-type:inline-size}
+.range-track [hidden]{display:none}
+.range-track button{font:inherit;font-size:14px;border-radius:7px;padding:6px 11px}
+.range-track :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.toolbar,.samples,.experiment{display:flex;align-items:center}
+.toolbar,.experiment{justify-content:space-between;gap:6px}
+.samples{padding:3px;border-radius:10px;background:var(--tile);gap:2px}
+.samples button{color:var(--muted)}
+.samples button[aria-pressed=true]{background:var(--bg);color:var(--fg);box-shadow:0 1px 3px #0001;font-weight:600}
+.range-track button:hover{color:var(--accent)}
+.range-track .edit{padding-right:0}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin-top:14px}
+form input{padding:6px 10px;font:15px/1.7 var(--mono);background:var(--bg);border-radius:8px}
+form button{background:var(--fg);color:var(--bg)}
+.hint{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.hint.error{color:var(--accent)}
+.viewport{overflow-x:auto;overscroll-behavior-x:contain;padding:0 4px}
+.array{position:relative;max-width:calc(var(--size)*110px);min-width:calc(var(--size)*var(--cell));margin:auto;padding:76px 0 51px}
+.numbers{display:grid;grid-template-columns:repeat(var(--size),minmax(0,1fr))}
+.place{text-align:center;min-width:0}
+.place input{
+  appearance:textfield;-moz-appearance:textfield;padding:0 2px;width:89%;height:57px;margin:auto;
+  border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--muted);
+  text-align:center;font:500 var(--font,23px)/1.1 var(--mono);transition:background-color .2s,border-color .2s
+}
+.place input::-webkit-inner-spin-button,.place input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.place input:hover{border-color:var(--accent);cursor:text}
+.place.reachable input{background:color-mix(in srgb,var(--green) 7%,var(--bg));color:var(--green);border-color:color-mix(in srgb,var(--green) 32%,var(--bg))}
+.place.scanning input{background:color-mix(in srgb,var(--accent) 10%,var(--bg));border-color:var(--accent);color:var(--accent)}
+.place.blocked input{border-style:dashed}
+.index{display:block;margin-top:5px;font:13px/22px var(--mono);color:var(--muted)}
+.scanning .index{font-weight:bold;color:var(--accent)}
+.arc{position:absolute;top:29px;height:40px;color:var(--accent);text-align:center;font:600 14px/20px var(--mono);pointer-events:none}
+.arc svg{width:100%;height:100%;overflow:visible;position:absolute;inset:0;fill:none;stroke:currentColor;stroke-width:1.8px}
+.arc path{vector-effect:non-scaling-stroke}
+.arc::after{content:'';position:absolute;right:-4px;bottom:0;border-top:8px solid currentColor;border-inline:4px solid transparent}
+.landing{position:absolute;top:11px;left:clamp(0%,calc(var(--mid) - 64px),100% - 128px);width:min(100%,128px);text-align:center;white-space:nowrap;color:var(--accent);font:600 14px/20px var(--mono)}
+.current-arc[hidden]+.landing{top:19px}
+.prior{top:46px;height:23px;color:var(--muted);opacity:.8}
+.prior path{stroke-dasharray:3 4}
+.rail{height:3px;margin:8px calc(50% / var(--size)) 0;background:var(--line);border-radius:3px}
+.covered{width:var(--end);height:100%;background:var(--green);border-radius:3px;position:relative;transition:width .32s ease}
+.covered::after{content:'';width:9px;height:9px;border-radius:100%;background:var(--green);position:absolute;right:0;top:50%;transform:translate(50%,-50%)}
+.frontier{position:absolute;bottom:18px;color:var(--green);text-align:center;left:clamp(0%,calc(var(--center) - 68px),100% - 136px);width:136px;font:600 13px/22px var(--mono);transition:left .32s ease}
+.experiment{font-size:13px;color:var(--muted);margin-bottom:12px}
+.experiment .change{font-size:13px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 36%,var(--bg));background:var(--bg)}
+.experiment .change:hover{border-color:var(--accent)}
+.comparison{padding:0 0 12px;color:var(--accent);font-size:14px}
+.line{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr) 104px;align-items:center;gap:8px;background:var(--tile);padding:9px 15px;color:var(--fg);font:14px/1.5 var(--mono)}
+.line:first-child{padding-top:13px;border-radius:10px 10px 0 0}
+.line:nth-last-child(2){padding-bottom:13px;border-radius:0 0 10px 10px}
+.line b{font-weight:500;font-size:13px;text-align:right;color:var(--green)}
+.line.active{background:color-mix(in srgb,var(--green) 8%,var(--tile))}
+.line.active b{font-weight:700}
+.line.stop{background:color-mix(in srgb,var(--accent) 8%,var(--tile))}
+.line.stop b,.line.stop span:nth-child(2){color:var(--accent)}
+.line.idle,.line.idle b{color:var(--muted)}
+.reason{padding:15px 0 16px;min-height:calc(3.2em + 31px)}
+@container(max-width:640px){
+  .line{grid-template-columns:1fr auto;gap:1px 4px;font-size:13px;padding:6px 11px}
+  .line span:first-child{grid-column:1/-1;color:var(--muted);font-size:12px}
+  .line b{font-size:12px}
+}
+@container(max-width:540px){
+  .range-track button{padding:6px 8px;font-size:13px}
+  .range-track .edit{padding:6px 1px}
+  .place input{height:45px;font-size:min(var(--font,20px),6cqw);border-radius:7px}
+  .place .index{font-size:12px}
+  .experiment,.experiment .change{font-size:12px}
+  .reason{min-height:calc(4.8em + 31px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .covered,.frontier,.place input{transition:none}
+}
+</style>

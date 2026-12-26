@@ -61,14 +61,18 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            site/package-lock.json
+            notes/package-lock.json
       - name: Build and verify
         if: steps.revision.outputs.publish == 'true'
         working-directory: site
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
         run: |
+          npm ci --prefix ../notes --ignore-scripts
           npm ci
+          npm test
           npm run build
           cp ../version.txt dist/version.txt
       - uses: actions/upload-pages-artifact@v4
