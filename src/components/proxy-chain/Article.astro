@@ -1,0 +1,31 @@
+---
+import css from './article.css?inline'
+import script from './article.js?url'
+---
+<style is:inline set:html={css}></style>
+<div id="proxy-chain">
+  <div id="flow"><slot /></div>
+  <template>
+    <div class="deck" id="deck">
+      <div class="rail">
+        <div id="map" class="map" role="group" aria-label="选择机器查看配置和连接"></div>
+        <div id="machine" hidden>
+          <div class="figtitle"><strong id="machine-title"></strong><button id="close-machine">收起 ×</button></div>
+          <div class="cols" id="machine-body"></div>
+        </div>
+        <div class="controls">
+          <span class="count" id="count"></span>
+          <strong id="current"></strong>
+          <input type="range" min="1" value="1" id="position" aria-label="跳转到指定步骤" />
+          <div class="btnrow">
+            <button id="expand" aria-expanded="false">展开细节</button>
+            <button class="btn" id="prev" aria-label="上一步">←</button>
+            <button class="btn" id="next" aria-label="下一步">→</button>
+            <button class="btn" id="play">自动播放</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+<script is:inline type="module" src={script}></script>

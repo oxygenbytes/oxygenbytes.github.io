@@ -1,4 +1,5 @@
 ---
+import ProxyChain from '../components/proxy-chain/Article.astro'
 import Player from '../components/visualization/Player.astro'
 import {loadDiagram} from '../lib/diagram'
 import Formula from '../layouts/Formula.astro'
@@ -15,7 +16,8 @@ const {title,summary,topic}=note.data
 const sec=section(note)
 const solution=sec==='leetcode'||sec==='swordoffer'
 const diagram=solution&&note.data.visualization?loadDiagram(note.data.visualization):null
-const items=headings.filter(h=>diagram ? h.depth===2 : h.depth<=3)
+const chain=sec==='posts' && note.data.interactive==='proxy-chain'
+const items=headings.filter(h=>(diagram || chain) ? h.depth===2 : h.depth<=3)
 const related=(await published()).filter(x=>x.data.topic===topic&&x.id!==note.id&&!x.data.editionOf).slice(0,3)
 ---
 <Base title={title} active={sec==='swordoffer'?'leetcode':sec} description={summary||title}>
@@ -23,7 +25,7 @@ const related=(await published()).filter(x=>x.data.topic===topic&&x.id!==note.id
 <article>
 <div class="meta"><a href={'/'+sec+'/'}>{groups[sec]}</a>　/　{solution?<a class="topic" href={'/tags/'+topic+'/'}>{topic}</a>:topic}　·　{date(note)}</div>
 <h1>{title}</h1>
-<div class:list={['prose',{'solution-article':!!diagram}]}><Formula><Content/><Fragment slot="diagram">{diagram && <Player data={diagram}/>}</Fragment></Formula></div>
+{chain ? <ProxyChain><Content/></ProxyChain> : <div class:list={['prose',{'solution-article':!!diagram}]}><Formula><Content/><Fragment slot="diagram">{diagram && <Player data={diagram}/>}</Fragment></Formula></div>}
 {related.length>0&&<section><h2>延伸阅读</h2>{related.map(x=><a class="row" href={href(x)}>{x.data.title}<small>{date(x)}</small></a>)}</section>}
 </article></Outline>
 </Base>
